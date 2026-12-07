@@ -44,3 +44,21 @@ test('the page sees the settled phase, balance and button state in each completi
   assert.equal(stage.frameCount(), 0);
   tile.destroy();
 });
+
+test('the last animation frame clears without rewriting an amount already rounded to its target', () => {
+  const { stage, window } = makeStage();
+  const tile = mountClaimTile({ root: stage.root, claim: () => true }, { window });
+  tile.update({ payouts: [payout('spring', '10000')], pools: [] });
+  const number = stage.find('.ct-num');
+  stage.now = 1650;
+  stage.frame();
+  assert.equal(number.textContent, '10,000');
+  assert.equal(stage.frameCount(), 1);
+  const writes = stage.texts.length;
+  stage.now = 1800;
+  stage.frame();
+  assert.equal(stage.frameCount(), 0);
+  assert.equal(stage.texts.length, writes);
+  assert.equal(number.textContent, '10,000');
+  tile.destroy();
+});
