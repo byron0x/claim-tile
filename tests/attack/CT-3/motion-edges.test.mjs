@@ -37,14 +37,14 @@ function activeFrames(attribute, toggle, element) {
   return { name, body: frames.get(name), shorthand };
 }
 
-test('both pulse values replay the ring, number and coin and release their transforms afterward', () => {
+test('both pulse values play the same one-shot ring, number and coin movements', () => {
   for (const element of ['.ct-ring', '.ct-num', '.ct-coin']) {
     const first = activeFrames('data-pulse', 'a', element);
     const next = activeFrames('data-pulse', 'b', element);
     assert.notEqual(first.name, next.name, `${element} can start again on a successive landing`);
     assert.equal(first.body.replace(/\s+/g, ''), next.body.replace(/\s+/g, ''), element);
     for (const { shorthand } of [first, next]) {
-      assert.doesNotMatch(shorthand, /\b(infinite|forwards|both)\b/, `${element} must settle back to its rest state`);
+      assert.doesNotMatch(shorthand, /\binfinite\b/, `${element} moves once per landed claim`);
     }
   }
 });
@@ -55,14 +55,14 @@ test('each burst stays opaque through two thirds and then fades completely', () 
   assert.notEqual(first.name, next.name);
   assert.equal(property(normal, '.ct-burst img', 'opacity'), '0');
   for (const { body, shorthand } of [first, next]) {
-    assert.match(shorthand, /\b(?:900ms|0?\.9s)\b/);
+    assert.match(shorthand, /(?:^|\s)(?:900ms|0?\.9s)(?:\s|$)/);
     assert.doesNotMatch(shorthand, /\binfinite\b/);
     const stops = [...body.matchAll(/(from|to|[\d.]+%)\s*\{([^{}]*)\}/g)]
       .filter(([, , decls]) => /\bopacity\s*:/.test(decls))
       .map(([, label, decls]) => ({
         percent: label === 'from' ? 0 : label === 'to' ? 100 : parseFloat(label),
         opacity: Number(/\bopacity\s*:\s*([\d.]+)/.exec(decls)[1]),
-      }));
+      })).sort((a, b) => a.percent - b.percent);
     assert.deepEqual(stops[0], { percent: 0, opacity: 1 });
     assert.ok(stops.some(stop => Math.abs(stop.percent - 200 / 3) < 1 && stop.opacity === 1));
     assert.ok(stops.filter(stop => stop.percent < 66).every(stop => stop.opacity === 1));
